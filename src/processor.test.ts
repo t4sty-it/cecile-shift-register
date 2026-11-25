@@ -80,11 +80,11 @@ test('survives edge values of its params', () => {
 
 // a clock pulse every 16 samples, high for 4, over `blocks` blocks; collects
 // each output's channel 0 sample by sample
-function drive(p: Processor, blocks: number, values: Record<string, number>, reset?: (t: number) => number) {
+function drive(p: Processor, blocks: number, values: Record<string, number>) {
   const out = { float: [] as number[], int: [] as number[], gate: [] as number[], bit: [] as number[], clock: [] as number[] }
   for (let b = 0; b < blocks; b++) {
     const clock = Array.from({ length: BLOCK }, (_, i) => ((b * BLOCK + i) % 16 < 4 ? 1 : 0))
-    const { inputs, outputs } = block([clock, Array.from({ length: BLOCK }, (_, i) => reset?.(b * BLOCK + i) ?? 0)])
+    const { inputs, outputs } = block([clock])
     expect(p.process(inputs, outputs, params(values))).toBe(true)
     out.float.push(...outputs[0][0])
     out.int.push(...outputs[1][0])
@@ -123,23 +123,26 @@ test('bit is the newest bit, held between clock edges', () => {
   expect(bit.some((b, t) => b == 1 && gate[t] == 0)).toBe(true)
 })
 
-test('mutate 1 wanders, reset refills', () => {
+test('mutate 1 wanders', () => {
   const real = Math.random
   let seed = 7
   Math.random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
   try {
     const { int } = drive(new Ctor(), 16, { mutate: 1, length: 8 })
     expect(new Set(perStep(int)).size).toBeGreaterThan(50)
-
-    // no clock: only the reset (at sample 100) changes the value
-    const p = new Ctor()
-    const outputs = [0, 1, 2, 3].map(() => [new Float32Array(BLOCK)])
-    const reset = Float32Array.from({ length: BLOCK }, (_, i) => (i >= 100 ? 1 : 0))
-    p.process([[], [reset]], outputs, params({ mutate: 0 }))
-    const ints = outputs[1][0]
-    expect(ints.slice(0, 100).every(x => x == ints[0])).toBe(true)
-    expect(ints.slice(100).every(x => x == ints[100])).toBe(true)
   } finally {
     Math.random = real
   }
+})
+
+test('a change of reset loads its value, at audio rate', () => {
+  // no clock: only the reset changes the value, at samples 50 and 100
+  const p = new Ctor()
+  const outputs = [0, 1, 2, 3].map(() => [new Float32Array(BLOCK)])
+  const reset = Float32Array.from({ length: BLOCK }, (_, i) => (i < 50 ? 0 : i < 100 ? 0x1234 : 7))
+  p.process([[]], outputs, { ...params({ mutate: 0 }), reset })
+  const ints = Array.from(outputs[1][0])
+  expect(ints.slice(0, 50).every(x => x == ints[0])).toBe(true)
+  expect(ints.slice(50, 100).every(x => x == 0x34)).toBe(true)
+  expect(ints.slice(100).every(x => x == 7)).toBe(true)
 })

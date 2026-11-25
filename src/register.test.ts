@@ -25,9 +25,9 @@ function scripted(values: number[]) {
 function run(r: ShiftRegister, steps: number, mutate: number, length: number) {
   const ints: number[] = []
   for (let s = 0; s < steps; s++) {
-    r.tick(1, 0, mutate, length)
+    r.tick(1, -1, mutate, length)
     ints.push(r.int)
-    r.tick(0, 0, mutate, length)
+    r.tick(0, -1, mutate, length)
   }
   return ints
 }
@@ -125,27 +125,67 @@ describe('outputs', () => {
 describe('clock and reset', () => {
   test('steps on rising edges only', () => {
     const r = new ShiftRegister(scripted([]), 0b1)
-    expect(r.tick(1, 0, 0, 4)).toBe(true)
-    r.tick(1, 0, 0, 4)
-    r.tick(0.6, 0, 0, 4)
+    expect(r.tick(1, -1, 0, 4)).toBe(true)
+    r.tick(1, -1, 0, 4)
+    r.tick(0.6, -1, 0, 4)
     expect(r.int).toBe(2)
-    expect(r.tick(0.4, 0, 0, 4)).toBe(false)
-    r.tick(1, 0, 0, 4)
+    expect(r.tick(0.4, -1, 0, 4)).toBe(false)
+    r.tick(1, -1, 0, 4)
     expect(r.int).toBe(4)
   })
 
-  test('reset fills the register with new random bits, once per rising edge', () => {
-    const random = scripted([0.5, 0.25])
-    const r = new ShiftRegister(random, 0)
-    r.tick(0, 1, 0, 8)
+  test('a change of reset loads its value, without random draws', () => {
+    const random = scripted([])
+    const r = new ShiftRegister(random, 0b1)
+    // -1 is where the knob starts: no change
+    r.tick(0, -1, 0, 8)
+    expect(r.register).toBe(0b1)
+    r.tick(0, 42, 0, 8)
+    expect(r.register).toBe(42)
+    // the same value again leaves the register to evolve
+    r.tick(1, 42, 0, 8)
+    r.tick(0, 42, 0, 8)
+    expect(r.register).toBe(84)
+    r.tick(0, 7, 0, 8)
+    expect(r.register).toBe(7)
+    // back to 0 is a change too
+    r.tick(0, 0, 0, 8)
+    expect(r.register).toBe(0)
+    expect(random.calls()).toBe(0)
+  })
+
+  test('reset rounds and clamps to 16 bits, and ignores NaN', () => {
+    const r = new ShiftRegister(scripted([]), 0b1)
+    r.tick(0, 41.6, 0, 8)
+    expect(r.register).toBe(42)
+    r.tick(0, NaN, 0, 8)
+    expect(r.register).toBe(42)
+    r.tick(0, 1e6, 0, 8)
+    expect(r.register).toBe(0xffff)
+  })
+
+  test('a negative reset loads random bits, once until it changes', () => {
+    const random = scripted([0.5, 0.25, 0.75, 0])
+    const r = new ShiftRegister(random, 0b1)
+    r.tick(0, 3, 0, 8)
+    r.tick(0, -1, 0, 8)
     expect(r.register).toBe((128 << 8) | 64)
-    r.tick(0, 1, 0, 8)
-    r.tick(0, 1, 0, 8)
+    // every negative value is the same: no new draw
+    r.tick(0, -5.7, 0, 8)
+    r.tick(0, -1, 0, 8)
     expect(random.calls()).toBe(2)
+    // to another value and back: new random bits
+    r.tick(0, 0, 0, 8)
+    expect(r.register).toBe(0)
+    r.tick(0, -2, 0, 8)
+    expect(r.register).toBe(192 << 8)
+    // -0.4 rounds to 0, not negative
+    r.tick(0, -0.4, 0, 8)
+    expect(r.register).toBe(0)
   })
 
   test('reset and clock on the same sample: reset first, then the step', () => {
-    const r = new ShiftRegister(scripted([0, 1 / 256]), 0xffff)
+    const r = new ShiftRegister(scripted([]), 0xffff)
     r.tick(1, 1, 0, 1)
     // reset gives 0x0001, then length 1 loops bit 0 back in
     expect(r.register).toBe(0b11)

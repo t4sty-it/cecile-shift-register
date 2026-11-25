@@ -8,6 +8,8 @@ export const READ_BITS = 8
 export const MAX_INT = (1 << READ_BITS) - 1
 
 const MASK = (1 << BITS) - 1
+// a reset to random bits
+const RANDOM = -1
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(Math.max(x, lo), hi)
 
@@ -17,7 +19,8 @@ const clamp = (x: number, lo: number, hi: number) => Math.min(Math.max(x, lo), h
 // mutate 0 loops `length` steps forever, 1 is a new random bit every step.
 export class ShiftRegister {
   private clockHigh = false
-  private resetHigh = false
+  // the knob starts at -1, random bits: what the constructor gives
+  private resetValue = RANDOM
   register: number
 
   constructor(private random: () => number = Math.random, register?: number) {
@@ -44,12 +47,21 @@ export class ShiftRegister {
     return (this.register & 1) == 1
   }
 
-  // Feed one sample. Mutate and length are read on each clock edge. Returns
-  // whether the clock is high: the gate output passes the clock on 1 bits.
+  // Feed one sample. A change of `reset` loads its value (rounded, clamped
+  // to 16 bits) into the register, or random bits if it's negative (any
+  // negative value is the same: -1 to -2 is no change); mutate and length are
+  // read on each clock
+  // edge. Returns whether the clock is high: the gate output passes the clock
+  // on 1 bits.
   tick(clock: number, reset: number, mutate: number, length: number): boolean {
-    const resetHigh = reset > 0.5
-    if (resetHigh && !this.resetHigh) this.register = this.randomBits()
-    this.resetHigh = resetHigh
+    // NaN is no value, so no change
+    if (!Number.isNaN(reset)) {
+      const value = clamp(Math.round(reset), RANDOM, MASK)
+      if (value != this.resetValue) {
+        this.resetValue = value
+        this.register = value == RANDOM ? this.randomBits() : value | 0
+      }
+    }
 
     const clockHigh = clock > 0.5
     if (clockHigh && !this.clockHigh) this.step(mutate, length)

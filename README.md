@@ -29,11 +29,11 @@ the next clock.
 | Name | What it does |
 |------|--------------|
 | `input` | The clock. Every rising edge moves the register one step. |
-| `reset` | A rising edge fills the register with new random bits, for a new sequence at once. Same sample as a clock edge: the reset comes first, then the step. |
+| `reset` | Whenever it changes, the register is loaded with it: 0 to 65535 (rounded), bit 0 the newest, or new random bits if it's negative. Setting it again to the same value does nothing, change it to restart (every negative value counts as the same, -1). It starts at -1, random bits, so any value set at start loads at once. Same sample as a clock edge: the reset comes first, then the step. |
 | `mutate` | Chance of a random bit on each step, from 0 (the loop never changes) to 1 (every bit random). |
 | `length` | Length of the loop, 1 to 16 steps. |
 
-`mutate` and `length` can be patched as well as turned; they're read on each clock edge.
+`reset`, `mutate` and `length` can be patched as well as turned; `mutate` and `length` are read on each clock edge.
 `length` is rounded, and out-of-range values clamped.
 
 ## Outlets
