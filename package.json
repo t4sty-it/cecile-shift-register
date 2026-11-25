@@ -1,0 +1,37 @@
+{
+  "name": "@t4sty/cecile-shift-register",
+  "version": "1.0.0",
+  "description": "A Turing Machine style random looping sequencer for Cécile: a shift register that loops, or mutates with a probability",
+  "keywords": ["cecile-module", "turing-machine", "shift-register", "random", "sequencer"],
+  "repository": "github:t4sty/cecile-shift-register",
+  "type": "module",
+  "files": ["dist/processor.js"],
+  "scripts": {
+    "dev": "bun scripts/dev.ts",
+    "build": "bun build src/processor.ts --outfile dist/processor.js --format esm --target browser",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "bun run typecheck && bun test && bun run build"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.13",
+    "typescript": "^5.8.3"
+  },
+  "cecile": {
+    "api": 1,
+    "kind": "worklet",
+    "main": "dist/processor.js",
+    "processor": "shift-register",
+    "category": "Control",
+    "params": [
+      { "name": "input", "type": "input", "dataType": "signal" },
+      { "name": "reset", "type": "input", "dataType": "signal" },
+      { "name": "mutate", "type": "input", "dataType": "number", "value": 0, "min": 0, "max": 1 },
+      { "name": "length", "type": "input", "dataType": "number", "value": 8, "min": 1, "max": 16 },
+      { "name": "output", "type": "output", "dataType": "signal" },
+      { "name": "int", "type": "output", "dataType": "signal" },
+      { "name": "bit", "type": "output", "dataType": "signal" },
+      { "name": "gate", "type": "output", "dataType": "signal" }
+    ]
+  }
+}
