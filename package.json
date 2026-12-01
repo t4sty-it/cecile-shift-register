@@ -4,6 +4,9 @@
   "description": "A Turing Machine style random looping sequencer for Cécile: a shift register that loops, or mutates with a probability",
   "keywords": ["cecile-module", "turing-machine", "shift-register", "random", "sequencer"],
   "repository": "github:t4sty/cecile-shift-register",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "files": ["dist/processor.js"],
   "scripts": {
