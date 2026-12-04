@@ -1,14 +1,22 @@
 {
   "name": "@t4sty/cecile-shift-register",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A Turing Machine style random looping sequencer for Cécile: a shift register that loops, or mutates with a probability",
-  "keywords": ["cecile-module", "turing-machine", "shift-register", "random", "sequencer"],
+  "keywords": [
+    "cecile-module",
+    "turing-machine",
+    "shift-register",
+    "random",
+    "sequencer"
+  ],
   "repository": "github:t4sty-it/cecile-shift-register",
   "publishConfig": {
     "access": "public"
   },
   "type": "module",
-  "files": ["dist/processor.js"],
+  "files": [
+    "dist/processor.js"
+  ],
   "scripts": {
     "dev": "bun scripts/dev.ts",
     "build": "bun build src/processor.ts --outfile dist/processor.js --format esm --target browser",
@@ -27,14 +35,55 @@
     "processor": "shift-register",
     "category": "Control",
     "params": [
-      { "name": "input", "type": "input", "dataType": "signal" },
-      { "name": "reset", "type": "input", "dataType": "number", "value": -1, "min": -1, "max": 65535 },
-      { "name": "mutate", "type": "input", "dataType": "number", "value": 0, "min": 0, "max": 1 },
-      { "name": "length", "type": "input", "dataType": "number", "value": 8, "min": 1, "max": 16 },
-      { "name": "output", "type": "output", "dataType": "signal" },
-      { "name": "int", "type": "output", "dataType": "signal" },
-      { "name": "bit", "type": "output", "dataType": "signal" },
-      { "name": "gate", "type": "output", "dataType": "signal" }
+      {
+        "name": "input",
+        "type": "input",
+        "dataType": "signal"
+      },
+      {
+        "name": "reset",
+        "type": "input",
+        "dataType": "number",
+        "value": -1,
+        "min": -1,
+        "max": 65535
+      },
+      {
+        "name": "mutate",
+        "type": "input",
+        "dataType": "number",
+        "value": 0,
+        "min": 0,
+        "max": 1
+      },
+      {
+        "name": "length",
+        "type": "input",
+        "dataType": "number",
+        "value": 8,
+        "min": 1,
+        "max": 16
+      },
+      {
+        "name": "output",
+        "type": "output",
+        "dataType": "signal"
+      },
+      {
+        "name": "int",
+        "type": "output",
+        "dataType": "signal"
+      },
+      {
+        "name": "bit",
+        "type": "output",
+        "dataType": "signal"
+      },
+      {
+        "name": "gate",
+        "type": "output",
+        "dataType": "signal"
+      }
     ]
   }
 }
